@@ -1,38 +1,37 @@
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
-
-from pages.base_page import BasePage
 from locators.main_page_locators import MainPageLocators
+from pages.base_page import BasePage
 
 
 class MainPage(BasePage):
+
+    def accept_cookies(self):
+        """Закрывает баннер куки, если он показан; иначе ничего не делает."""
+        self.click_if_appears(MainPageLocators.COOKIE_ACCEPT_BUTTON)
+
     def click_order_top(self):
         self.click(MainPageLocators.ORDER_BUTTON_TOP)
 
     def click_order_bottom(self):
         self.click(MainPageLocators.ORDER_BUTTON_BOTTOM)
 
+    def click_order_button(self, key):
+        """Кликает по кнопке «Заказать»: 'top' — в шапке, 'bottom' — ниже.
+        Условие живёт в пейдже, а не в тесте — тест остаётся однозначным."""
+        actions = {
+            "top": self.click_order_top,
+            "bottom": self.click_order_bottom,
+        }
+        actions[key]()
+
     def click_faq_question(self, index):
-        # Кликаем строго по вопросу с нужным id — не по первому попавшемуся
-        question = self.wait.until(
-            EC.element_to_be_clickable((By.ID, f"accordion__heading-{index}"))
-        )
-        self.driver.execute_script(
-            "arguments[0].scrollIntoView({block: 'center'});", question
-        )
-        question.click()
+        """Кликает строго по вопросу с нужным индексом — не по первому попавшемуся."""
+        self.click_after_scroll(MainPageLocators.faq_question(index))
 
     def get_faq_answer_text(self, index):
-        panel_id = f"accordion__panel-{index}"
-        # Ждём, пока у панели появится непустой текст —
-        # это покрывает и раскрытие, и завершение анимации.
-        # visibility_of_element_located недостаточно: во время анимации
-        # панель может считаться видимой с ещё пустым текстом.
-        WebDriverWait(self.driver, 10).until(
-            lambda d: d.find_element(By.ID, panel_id).text.strip() != ""
-        )
-        return self.driver.find_element(By.ID, panel_id).text.strip()
+        """Возвращает полный текст ответа после раскрытия вопроса."""
+        self.click_faq_question(index)
+        self.wait_for_non_empty_text(MainPageLocators.faq_answer(index))
+        return self.get_text(MainPageLocators.faq_answer(index))
 
     def click_scooter_logo(self):
         self.click(MainPageLocators.SCOOTER_LOGO)

@@ -1,66 +1,47 @@
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.common.keys import Keys
 
-from pages.base_page import BasePage
 from locators.order_page_locators import OrderPageLocators
+from pages.base_page import BasePage
 
 
 class OrderPage(BasePage):
+    """Оформление заказа: две формы и попап подтверждения."""
 
-    def fill_first_form(self, name, surname, address, metro, phone):
-        self.fill(OrderPageLocators.NAME_INPUT, name)
-        self.fill(OrderPageLocators.SURNAME_INPUT, surname)
+    # Шаг 1: «Для кого самокат»
+    def fill_first_form(self, first_name, last_name, address, metro, phone):
+        """Заполняет форму «Для кого самокат» и переходит к «Про аренду»."""
+        self.fill(OrderPageLocators.NAME_INPUT, first_name)
+        self.fill(OrderPageLocators.SURNAME_INPUT, last_name)
         self.fill(OrderPageLocators.ADDRESS_INPUT, address)
 
-        # Метро: вводим текст и ждём появление опции в выпадающем списке
-        metro_input = self.wait.until(
-            EC.element_to_be_clickable(OrderPageLocators.METRO_INPUT)
-        )
-        metro_input.click()
-        metro_input.send_keys(metro)
+        # Клик по полю открывает дропдаун, ждём опцию и выбираем станцию
+        self.type_in(OrderPageLocators.METRO_INPUT, metro)
+        self.wait_for_visibility(OrderPageLocators.metro_option(metro))
+        self.click_after_scroll(OrderPageLocators.metro_option(metro))
 
-        metro_option = self.wait.until(
-            EC.element_to_be_clickable(
-                (By.XPATH, "//div[contains(@class,'select-search__option')]")
-            )
-        )
-        metro_option.click()
-
-        # Телефон
         self.fill(OrderPageLocators.PHONE_INPUT, phone)
-
         self.click(OrderPageLocators.NEXT_BUTTON)
 
-    def fill_second_form(self, date, rental_period, color, comment):
-        # Дата: ввод в поле даты + Enter (react-datepicker так надёжнее,
-        # чем поиск дня по тексту — день «15» может найтись в соседнем месяце)
-        date_input = self.wait.until(
-            EC.element_to_be_clickable(OrderPageLocators.DATE_INPUT)
-        )
-        date_input.send_keys(date)
-        date_input.send_keys(Keys.ENTER)
-        # Закрываем календарь, если он остался открытым и перекрывает другие поля
-        date_input.send_keys(Keys.ESCAPE)
+    # Шаг 2: «Про аренду»
+    def fill_second_form(self, date, period, color, comment):
+        """Заполняет форму «Про аренду». Отправку делает submit_order_form()."""
+        self.type_in_and_confirm(OrderPageLocators.DATE_INPUT, date, Keys.ENTER)
 
-        # Срок аренды
         self.click(OrderPageLocators.RENTAL_PERIOD)
-        self.click(
-            (By.XPATH,
-             f"//div[contains(@class,'Dropdown-option') and text()='{rental_period}']")
-        )
+        self.wait_for_visibility(OrderPageLocators.rental_period_option(period))
+        self.click_after_scroll(OrderPageLocators.rental_period_option(period))
 
-        # Цвет: кликаем по чекбоксу через его label
-        self.click(
-            (By.XPATH, f"//input[@id='{color}']/parent::label")
-        )
+        self.click(OrderPageLocators.color_label(color))
+        self.fill(OrderPageLocators.COMMENT_INPUT, comment)
 
-        if comment:
-            self.fill(OrderPageLocators.COMMENT_INPUT, comment)
-
+    def submit_order_form(self):
+        """Нажимает «Заказать» — открывается попап подтверждения."""
         self.click(OrderPageLocators.ORDER_BUTTON)
 
-    def confirm_order(self):
-        self.click(OrderPageLocators.YES_BUTTON)
+    def wait_for_confirm_popup(self):
+        """Ждёт появления попапа подтверждения заказа."""
+        self.wait_for_visibility(OrderPageLocators.CONFIRM_POPUP)
 
-    def get_success_message(self):
-        return self.find(OrderPageLocators.SUCCESS_MESSAGE).text
+    def get_confirm_popup_text(self):
+        """Возвращает текст попапа подтверждения заказа."""
+        return self.get_text(OrderPageLocators.CONFIRM_POPUP)

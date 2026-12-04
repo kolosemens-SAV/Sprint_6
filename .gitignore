@@ -1,10 +1,11 @@
-# Виртуальное окружение — не грузим в репозиторий
+
 .venv/
 venv/
 env/
 
-# Отчёты Allure — генерируются при каждом прогоне
+
 allure-results/
+allure-report/
 
 # Кэш pytest
 .pytest_cache/
@@ -27,5 +28,6 @@ __pycache__/
 # Локальные конфиги, если появятся
 .env
 local_settings.py
-Allure Report.mhtml
+
+# Экспортированные отчёты (mhtml-снапшоты страницы)
 *.mhtml
