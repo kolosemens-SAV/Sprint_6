@@ -1,0 +1,33 @@
+
+.venv/
+venv/
+env/
+
+
+allure-results/
+allure-report/
+
+# Кэш pytest
+.pytest_cache/
+
+# Кэш Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Файлы IDE (VS Code)
+.vscode/
+*.code-workspace
+
+# macOS системные файлы
+.DS_Store
+._*
+
+# Локальные конфиги, если появятся
+.env
+local_settings.py
+
+# Экспортированные отчёты (mhtml-снапшоты страницы)
+*.mhtml
